@@ -15,7 +15,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
             public void Initializes_with_properties()
             {
                 //Arrange
-                var clientConfiguration = new ClientConfiguration(Environment.DifiQa, GetBringCertificate(), JwtClientId, GetAccountId())
+                var clientConfiguration = new ClientConfiguration(Environment.DifiTest, GetBringCertificate(), JwtClientId, GetAccountId())
                 {
                     HttpClientTimeoutInMilliseconds = 1441
                 };
@@ -33,7 +33,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
             public void Initializes_with_jwt_auth_config()
             {
                 //Arrange
-                var clientConfiguration = new ClientConfiguration(Environment.DifiQa, GetBringCertificate(), "client-id", new AccountId("123456"), new Sender(BringPublicOrganizationNumber));
+                var clientConfiguration = new ClientConfiguration(Environment.DifiTest, GetBringCertificate(), "client-id", new AccountId("123456"), new Sender(BringPublicOrganizationNumber));
 
                 //Act
                 var clientStub = new ClientStub(clientConfiguration);
@@ -96,7 +96,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
                 //Arrange
                 var sender = new Sender(BringPublicOrganizationNumber);
                 var incorrectSenderCertificate = GetPostenTestCertificate();
-                var clientConfiguration = new ClientConfiguration(Environment.DifiQa, incorrectSenderCertificate, JwtClientId, GetAccountId())
+                var clientConfiguration = new ClientConfiguration(Environment.DifiTest, incorrectSenderCertificate, JwtClientId, GetAccountId())
                 {
                     CertificateValidationPreferences = {ValidateSenderCertificate = false}
                 };
@@ -113,7 +113,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
             {
                 //Arrange
                 var expected = new Sender(BringPublicOrganizationNumber);
-                var clientConfiguration = new ClientConfiguration(Environment.DifiQa, GetBringCertificate(), JwtClientId, GetAccountId(), expected)
+                var clientConfiguration = new ClientConfiguration(Environment.DifiTest, GetBringCertificate(), JwtClientId, GetAccountId(), expected)
                 {
                     CertificateValidationPreferences = {ValidateSenderCertificate = false}
                 };
@@ -132,7 +132,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
                 //Arrange
                 var expected = new Sender(BringPublicOrganizationNumber);
                 var clientConfigurationSender = new Sender(PostenOrganizationNumber);
-                var clientConfiguration = new ClientConfiguration(Environment.DifiQa, GetBringCertificate(), JwtClientId, GetAccountId(), clientConfigurationSender)
+                var clientConfiguration = new ClientConfiguration(Environment.DifiTest, GetBringCertificate(), JwtClientId, GetAccountId(), clientConfigurationSender)
                 {
                     CertificateValidationPreferences = {ValidateSenderCertificate = false}
                 };
@@ -150,7 +150,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
             {
                 //Arrange
                 var expected = new Sender(BringPublicOrganizationNumber);
-                var clientConfiguration = new ClientConfiguration(Environment.DifiQa, GetBringCertificate(), JwtClientId, GetAccountId())
+                var clientConfiguration = new ClientConfiguration(Environment.DifiTest, GetBringCertificate(), JwtClientId, GetAccountId())
                 {
                     CertificateValidationPreferences = {ValidateSenderCertificate = false}
                 };
@@ -167,7 +167,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
             public void Throws_exception_on_no_sender()
             {
                 //Arrange
-                var clientConfiguration = new ClientConfiguration(Environment.DifiQa, GetPostenTestCertificate(), JwtClientId, GetAccountId());
+                var clientConfiguration = new ClientConfiguration(Environment.DifiTest, GetPostenTestCertificate(), JwtClientId, GetAccountId());
                 var client = new ClientStub(clientConfiguration);
 
                 //Act

@@ -12,8 +12,9 @@ namespace Digipost.Signature.Api.Client.Core
     {
         /// <summary>
         ///     Creates a configuration that authenticates by presenting the certificate directly on every request to the
-        ///     Signature API. New integrations should use a constructor taking a <c>clientId</c> and an
-        ///     <see cref="Core.AccountId" /> instead, to use JWT/mTLS authentication.
+        ///     Signature API. This is certificate authentication, used by public organizations. Private organizations use
+        ///     a constructor taking a <c>clientId</c> and an <see cref="Core.AccountId" /> instead, for JWT/mTLS
+        ///     authentication.
         /// </summary>
         /// <param name="environment">The environment which all requests with this instance of the configuration connects to.</param>
         /// <param name="certificateThumbprint">
@@ -38,8 +39,9 @@ namespace Digipost.Signature.Api.Client.Core
 
         /// <summary>
         ///     Creates a configuration that authenticates by presenting the certificate directly on every request to the
-        ///     Signature API. New integrations should use a constructor taking a <c>clientId</c> and an
-        ///     <see cref="Core.AccountId" /> instead, to use JWT/mTLS authentication.
+        ///     Signature API. This is certificate authentication, used by public organizations. Private organizations use
+        ///     a constructor taking a <c>clientId</c> and an <see cref="Core.AccountId" /> instead, for JWT/mTLS
+        ///     authentication.
         /// </summary>
         /// <param name="environment">The environment which all requests with this instance of the configuration connects to.</param>
         /// <param name="certificate">
@@ -66,8 +68,9 @@ namespace Digipost.Signature.Api.Client.Core
         }
 
         /// <summary>
-        ///     Creates a configuration that uses JWT/mTLS authentication: the certificate is presented to mIdP to acquire
-        ///     an access token, which is then sent as a bearer token on every request to the Signature API.
+        ///     Creates a configuration that uses JWT/mTLS authentication, used by private organizations: the certificate
+        ///     is presented to mIdP to acquire an access token, which is then sent as a bearer token on every request to
+        ///     the Signature API. Public organizations use certificate authentication instead.
         /// </summary>
         /// <param name="environment">The environment which all requests with this instance of the configuration connects to.</param>
         /// <param name="certificateThumbprint">
@@ -93,8 +96,9 @@ namespace Digipost.Signature.Api.Client.Core
         }
 
         /// <summary>
-        ///     Creates a configuration that uses JWT/mTLS authentication: the certificate is presented to mIdP to acquire
-        ///     an access token, which is then sent as a bearer token on every request to the Signature API.
+        ///     Creates a configuration that uses JWT/mTLS authentication, used by private organizations: the certificate
+        ///     is presented to mIdP to acquire an access token, which is then sent as a bearer token on every request to
+        ///     the Signature API. Public organizations use certificate authentication instead.
         /// </summary>
         /// <param name="environment">The environment which all requests with this instance of the configuration connects to.</param>
         /// <param name="certificate">
@@ -156,6 +160,27 @@ namespace Digipost.Signature.Api.Client.Core
         ///     constructor was used, and cannot be changed afterwards.
         /// </summary>
         public bool UsesJwtAuthentication => ClientId != null;
+
+        /// <summary>
+        ///     The Signature API's base URL for this configuration's authentication scheme:
+        ///     <see cref="Core.Environment.JwtAuthenticationUrl" /> with JWT/mTLS authentication, otherwise
+        ///     <see cref="Core.Environment.Url" />.
+        /// </summary>
+        internal Uri ApiUrl
+        {
+            get
+            {
+                if (!UsesJwtAuthentication)
+                {
+                    return Environment.Url;
+                }
+
+                return Environment.JwtAuthenticationUrl ?? throw new ConfigurationException(
+                    $"No Signature API URL for JWT/mTLS authentication: {nameof(Core.Environment)}.{nameof(Core.Environment.JwtAuthenticationUrl)} " +
+                    $"is not set on the configured {nameof(Core.Environment)}. Set it to the API host for JWT/mTLS authentication."
+                );
+            }
+        }
 
         /// <summary>
         ///     The mIdP token endpoint to request access tokens from. Derived automatically from

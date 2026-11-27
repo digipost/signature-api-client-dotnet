@@ -147,6 +147,48 @@ namespace Digipost.Signature.Api.Client.Core.Tests
             }
         }
 
+        public class ApiUrlProperty : ClientConfigurationTests
+        {
+            [Fact]
+            public void Is_environment_url_without_jwt_authentication()
+            {
+                //Arrange
+                var clientConfiguration = new ClientConfiguration(Environment.DifiTest, CoreDomainUtility.GetTestCertificate());
+
+                //Act
+                var apiUrl = clientConfiguration.ApiUrl;
+
+                //Assert
+                Assert.Equal(new Uri("https://api.difitest.signering.posten.no"), apiUrl);
+            }
+
+            [Fact]
+            public void Is_jwt_authentication_url_with_jwt_authentication()
+            {
+                //Arrange
+                var clientConfiguration = new ClientConfiguration(Environment.DifiTest, CoreDomainUtility.GetTestCertificate(), CoreDomainUtility.JwtClientId, CoreDomainUtility.GetAccountId());
+
+                //Act
+                var apiUrl = clientConfiguration.ApiUrl;
+
+                //Assert
+                Assert.Equal(new Uri("https://api.sign.difitest.digipost.no"), apiUrl);
+            }
+
+            [Fact]
+            public void Throws_configuration_exception_with_jwt_authentication_when_environment_has_no_jwt_authentication_url()
+            {
+                //Arrange
+                var environment = Environment.DifiTest;
+                environment.JwtAuthenticationUrl = null;
+                var clientConfiguration = new ClientConfiguration(environment, CoreDomainUtility.GetTestCertificate(), CoreDomainUtility.JwtClientId, CoreDomainUtility.GetAccountId());
+
+                //Act
+                //Assert
+                Assert.Throws<Digipost.Signature.Api.Client.Core.Exceptions.ConfigurationException>(() => clientConfiguration.ApiUrl);
+            }
+        }
+
         public class EnableDocumentBundleDiskDumpMethod : ClientConfigurationTests
         {
             [Fact]

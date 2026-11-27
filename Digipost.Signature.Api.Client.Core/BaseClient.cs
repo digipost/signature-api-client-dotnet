@@ -95,7 +95,7 @@ namespace Digipost.Signature.Api.Client.Core
             );
 
             client.Timeout = TimeSpan.FromMilliseconds(ClientConfiguration.HttpClientTimeoutInMilliseconds);
-            client.BaseAddress = ClientConfiguration.Environment.Url;
+            client.BaseAddress = ClientConfiguration.ApiUrl;
 
             return client;
         }
@@ -129,6 +129,19 @@ namespace Digipost.Signature.Api.Client.Core
             if (!ClientConfiguration.CertificateValidationPreferences.ValidateResponseCertificate)
             {
                 _logger.LogWarning("Validation of response certificate is disabled and should only be disabled under special circumstances. This validation is in place to ensure that the response is from the server you are  expecting.");
+                return true;
+            }
+
+            // The Signature API's host for JWT/mTLS authentication has an ordinary web-PKI certificate with no
+            // organization number, so it gets .NET's default validation (system trust store + hostname
+            // verification) instead of the organization-number pinning below.
+            if (ClientConfiguration.UsesJwtAuthentication)
+            {
+                if (sslpolicyerrors != SslPolicyErrors.None)
+                {
+                    throw new SecurityException($"Certificate received in the response from '{message.RequestUri?.Host}' is not valid. The reason is '{sslpolicyerrors}'.", null);
+                }
+
                 return true;
             }
 

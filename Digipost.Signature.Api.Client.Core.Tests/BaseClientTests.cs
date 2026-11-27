@@ -58,6 +58,31 @@ namespace Digipost.Signature.Api.Client.Core.Tests
             }
         }
 
+        public class BaseAddressProperty : BaseClientTests
+        {
+            [Fact]
+            public void Is_certificate_authentication_host_without_jwt_authentication()
+            {
+                //Arrange
+                //Act
+                var clientStub = new ClientStub(new ClientConfiguration(Environment.DifiTest, GetBringCertificate()));
+
+                //Assert
+                Assert.Equal(Environment.DifiTest.Url, clientStub.HttpClient.BaseAddress);
+            }
+
+            [Fact]
+            public void Is_jwt_authentication_host_with_jwt_authentication()
+            {
+                //Arrange
+                //Act
+                var clientStub = new ClientStub(new ClientConfiguration(Environment.DifiTest, GetBringCertificate(), JwtClientId, GetAccountId()));
+
+                //Assert
+                Assert.Equal(Environment.DifiTest.JwtAuthenticationUrl, clientStub.HttpClient.BaseAddress);
+            }
+        }
+
         public class CreateHttpClientHandlerMethod : BaseClientTests
         {
             [Fact]

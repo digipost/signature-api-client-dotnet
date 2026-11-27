@@ -304,9 +304,10 @@ namespace Digipost.Signature.Api.Client.Core.Tests.Internal
             [Fact]
             public async Task Sends_resource_without_trailing_slash()
             {
-                // Uri.AbsoluteUri always renders a trailing "/" for a bare-authority URL such as
-                // Environment.DifiTest.Url, even though the literal has none. mIdP matches "resource" as an
-                // exact string and rejects one with a trailing slash as an unknown target.
+                // The resource is the JWT/mTLS host, not Environment.Url. Uri.AbsoluteUri always renders a
+                // trailing "/" for a bare-authority URL such as Environment.DifiTest.JwtAuthenticationUrl, even
+                // though the literal has none. mIdP matches "resource" as an exact string and rejects one with a
+                // trailing slash as an unknown target.
                 //Arrange
                 var handler = new CapturingHandler(TokenResponse("{\"access_token\": \"the-token\", \"expires_in\": 3600}"));
                 var tokenProvider = new TokenProvider(GetClientConfiguration(Environment.DifiTest), new HttpClient(handler));
@@ -316,7 +317,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests.Internal
 
                 //Assert
                 var sentParameters = ParseFormBody(handler.CapturedRequestBody);
-                Assert.Equal("https://api.difitest.signering.posten.no", sentParameters["resource"]);
+                Assert.Equal("https://api.sign.difitest.digipost.no", sentParameters["resource"]);
             }
 
             [Fact]

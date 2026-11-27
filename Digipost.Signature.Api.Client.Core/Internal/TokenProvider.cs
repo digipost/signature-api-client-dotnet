@@ -114,10 +114,10 @@ namespace Digipost.Signature.Api.Client.Core.Internal
                 new KeyValuePair<string, string>("grant_type", "client_credentials"),
                 new KeyValuePair<string, string>("client_id", _clientConfiguration.ClientId),
                 new KeyValuePair<string, string>("scope", AccessTokenScopePrefix + _clientConfiguration.AccountId.Value),
-                // mIdP matches "resource" as an exact string without a trailing slash. Uri.AbsoluteUri always
-                // renders a trailing "/" for a bare-authority URL (no path segments), even when the literal
-                // Environment.Url has none, so it must be trimmed here.
-                new KeyValuePair<string, string>("resource", _clientConfiguration.Environment.Url.AbsoluteUri.TrimEnd('/'))
+                // The resource is the Signature API's host for JWT/mTLS authentication. mIdP matches it as an exact
+                // string without a trailing slash. Uri.AbsoluteUri always renders a trailing "/" for a
+                // bare-authority URL (no path segments), even when the literal has none, so it must be trimmed here.
+                new KeyValuePair<string, string>("resource", _clientConfiguration.ApiUrl.AbsoluteUri.TrimEnd('/'))
             });
 
             using (var response = await _tokenClient.PostAsync(tokenEndpoint, requestContent, cancellationToken).ConfigureAwait(false))

@@ -21,6 +21,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
                 //Assert
                 Assert.Equal(url, environment.Url);
                 Assert.Equal(new Uri("https://localhost:8043/oauth2/token"), environment.TokenEndpoint);
+                Assert.Equal(new Uri("https://localhost:8443"), environment.JwtAuthenticationUrl);
                 Assert.Equal(certificates, environment.AllowedChainCertificates);
             }
             
@@ -37,6 +38,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
                 //Assert
                 Assert.Equal(url, environment.Url);
                 Assert.Equal(new Uri("https://host.docker.internal:8043/oauth2/token"), environment.TokenEndpoint);
+                Assert.Equal(new Uri("https://host.docker.internal:8443"), environment.JwtAuthenticationUrl);
                 Assert.Equal(certificates, environment.AllowedChainCertificates);
             }
 
@@ -53,6 +55,7 @@ namespace Digipost.Signature.Api.Client.Core.Tests
 
                 //Assert
                 Assert.Equal(url, environment.Url);
+                Assert.Equal(new Uri("https://api.sign.difitest.digipost.no"), environment.JwtAuthenticationUrl);
                 Assert.Equal(certificates, environment.AllowedChainCertificates);
                 Assert.Equal(tokenEndpoint, environment.TokenEndpoint);
             }
@@ -70,8 +73,35 @@ namespace Digipost.Signature.Api.Client.Core.Tests
 
                 //Assert
                 Assert.Equal(url, environment.Url);
+                Assert.Equal(new Uri("https://api.sign.digipost.no"), environment.JwtAuthenticationUrl);
                 Assert.Equal(certificates, environment.AllowedChainCertificates);
                 Assert.Equal(tokenEndpoint, environment.TokenEndpoint);
+            }
+
+            [Fact]
+            public void Gets_initialized_test_environment()
+            {
+                //Arrange
+                //Act
+                var environment = Environment.Test;
+
+                //Assert
+                Assert.Equal(new Uri("https://api.test.signering.posten.no"), environment.Url);
+                Assert.Equal(new Uri("https://api.sign.test.digipost.no"), environment.JwtAuthenticationUrl);
+                Assert.Equal(new Uri("https://midp.test.digipost.no/oauth2/token"), environment.TokenEndpoint);
+            }
+
+            [Fact]
+            public void Gets_initialized_qa_environment()
+            {
+                //Arrange
+                //Act
+                var environment = Environment.Qa;
+
+                //Assert
+                Assert.Equal(new Uri("https://api.qa.signering.posten.no"), environment.Url);
+                Assert.Equal(new Uri("https://api.sign.qa.digipost.no"), environment.JwtAuthenticationUrl);
+                Assert.Equal(new Uri("https://midp.qa.digipost.no/oauth2/token"), environment.TokenEndpoint);
             }
         }
     }

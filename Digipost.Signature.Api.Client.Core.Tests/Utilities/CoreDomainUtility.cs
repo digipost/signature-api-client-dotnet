@@ -68,6 +68,17 @@ namespace Digipost.Signature.Api.Client.Core.Tests.Utilities
             return CertificateReader.ReadCertificate(serviceProvider.GetService<ILoggerFactory>());
         }
 
+        /// <summary>
+        ///     A private organization's certificate for JWT/mTLS authentication, configured under
+        ///     <c>JwtCertificate:Path:Absolute</c> and <c>JwtCertificate:Password</c> in the same secrets file as
+        ///     <see cref="GetBringCertificate" />.
+        /// </summary>
+        public static X509Certificate2 GetJwtSmokeTestCertificate()
+        {
+            var serviceProvider = LoggingUtility.CreateServiceProviderAndSetUpLogging();
+            return CertificateReader.ReadCertificate(serviceProvider.GetService<ILoggerFactory>(), "JwtCertificate");
+        }
+
         public static X509Certificate2 GetExpiredSelfSignedCertificate()
         {
             return new X509Certificate2(ResourceUtility.ReadAllBytes("Certificates", "Unittests", "ExpiredTestCertificate.cer"), "", X509KeyStorageFlags.Exportable);

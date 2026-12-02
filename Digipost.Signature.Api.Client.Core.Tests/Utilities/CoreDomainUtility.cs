@@ -28,10 +28,17 @@ namespace Digipost.Signature.Api.Client.Core.Tests.Utilities
 
         public static ClientConfiguration GetClientConfiguration()
         {
-            return new ClientConfiguration(Environment.DifiQa, GetBringCertificate(), GetSender())
+            return new ClientConfiguration(Environment.DifiTest, GetBringCertificate(), JwtClientId, GetAccountId(), GetSender())
             {
                 CertificateValidationPreferences = {ValidateSenderCertificate = false}
             };
+        }
+
+        public static string JwtClientId => "client-id";
+
+        public static AccountId GetAccountId()
+        {
+            return new AccountId("123456");
         }
 
         public static Document GetDocument()
@@ -59,6 +66,17 @@ namespace Digipost.Signature.Api.Client.Core.Tests.Utilities
         {
             var serviceProvider = LoggingUtility.CreateServiceProviderAndSetUpLogging();
             return CertificateReader.ReadCertificate(serviceProvider.GetService<ILoggerFactory>());
+        }
+
+        /// <summary>
+        ///     A private organization's certificate for JWT/mTLS authentication, configured under
+        ///     <c>JwtCertificate:Path:Absolute</c> and <c>JwtCertificate:Password</c> in the same secrets file as
+        ///     <see cref="GetBringCertificate" />.
+        /// </summary>
+        public static X509Certificate2 GetJwtSmokeTestCertificate()
+        {
+            var serviceProvider = LoggingUtility.CreateServiceProviderAndSetUpLogging();
+            return CertificateReader.ReadCertificate(serviceProvider.GetService<ILoggerFactory>(), "JwtCertificate");
         }
 
         public static X509Certificate2 GetExpiredSelfSignedCertificate()

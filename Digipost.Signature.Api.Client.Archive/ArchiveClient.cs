@@ -24,7 +24,7 @@ namespace Digipost.Signature.Api.Client.Archive
 
         public async Task<Stream> GetPades(DocumentOwner owner, ArchivedDocumentId id)
         {
-            var uri = new Uri($"{ClientConfiguration.Environment.Url}api/{owner.OrganizationNumber}/archive/documents/{id.Value}/pades"); 
+            var uri = new Uri($"{ClientConfiguration.ApiUrl}api/{owner.OrganizationNumber}/archive/documents/{id.Value}/pades"); 
             return await RequestHelper.GetStream(uri).ConfigureAwait(false);
         }
     }

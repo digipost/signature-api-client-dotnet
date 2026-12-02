@@ -8,9 +8,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       - name: Setup .NET Core
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
         with:
           dotnet-version: 8.0.403
       - name: Install dependencies
@@ -23,5 +23,30 @@ jobs:
         run: dotnet user-secrets set Certificate:Path:Absolute $(echo ${GITHUB_WORKSPACE})/Bring_Digital_Signature_Key_Encipherment_Data_Encipherment.p12 --project Digipost.Signature.Api.Client.Core
       - name: Set certificate password
         run: dotnet user-secrets set Certificate:Password ${{ secrets.SMOKE_TEST_CERTIFICATE_PASSWORD }} --project Digipost.Signature.Api.Client.Core >/dev/null 2>&1
+      - name: Decode JWT certificate
+        run: echo -n "${{ secrets.ENCODED_SMOKE_TEST_PRIVATE_CERTIFICATE }}" | base64 -d > "$GITHUB_WORKSPACE/jwt-smoke-test-certificate.p12"
+      - name: checksum JWT p12 (for debug-purposes)
+        run: sha256sum "$GITHUB_WORKSPACE/jwt-smoke-test-certificate.p12"
+      - name: Set JWT certificate path
+        run: dotnet user-secrets set JwtCertificate:Path:Absolute "$GITHUB_WORKSPACE/jwt-smoke-test-certificate.p12" --project Digipost.Signature.Api.Client.Core
+      - name: Set JWT certificate password
+        env:
+          JWT_CERTIFICATE_PASSWORD: ${{ secrets.ENCODED_SMOKE_TEST_PRIVATE_CERTIFICATE_PASS }}
+        run: dotnet user-secrets set JwtCertificate:Password "$JWT_CERTIFICATE_PASSWORD" --project Digipost.Signature.Api.Client.Core >/dev/null 2>&1
+      # mIdP rejects the mTLS handshake unless the client sends its full chain, and .NET only sends the
+      # intermediate if it can build the chain from the system trust store. The CA certificates are taken
+      # from the keystore itself, so nothing needs committing and a new certificate only changes the secret.
+      - name: Trust the JWT certificate's CA chain
+        env:
+          JWT_CERTIFICATE_PASSWORD: ${{ secrets.ENCODED_SMOKE_TEST_PRIVATE_CERTIFICATE_PASS }}
+        run: |
+          openssl pkcs12 -in "$GITHUB_WORKSPACE/jwt-smoke-test-certificate.p12" -cacerts -nokeys -passin env:JWT_CERTIFICATE_PASSWORD \
+            | sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' \
+            | awk '/BEGIN CERTIFICATE/{n++} {print > ("digipost-api-ca-" n ".crt")}'
+          count=$(ls digipost-api-ca-*.crt 2>/dev/null | wc -l)
+          if [ "$count" -eq 0 ]; then echo "::error::The JWT keystore contains no CA certificates to trust"; exit 1; fi
+          for f in digipost-api-ca-*.crt; do openssl x509 -in "$f" -noout -subject; done
+          sudo cp digipost-api-ca-*.crt /usr/local/share/ca-certificates/
+          sudo update-ca-certificates
       - name: Test
         run: dotnet test --no-restore --verbosity normal

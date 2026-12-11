@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Security;
@@ -27,7 +28,7 @@ namespace Digipost.Signature.Api.Client.Core
             _loggerFactory = loggerFactory;
 
             ClientConfiguration = clientConfiguration;
-            HttpClient = MutualTlsClient();
+            HttpClient = CreateHttpClient();
             RequestHelper = new RequestHelper(HttpClient, _loggerFactory);
         }
 
@@ -75,22 +76,31 @@ namespace Digipost.Signature.Api.Client.Core
             }
         }
 
-        private HttpClient MutualTlsClient()
+        private HttpClient CreateHttpClient()
         {
+            var delegatingHandlers = new List<DelegatingHandler>();
+
+            if (ClientConfiguration.UsesJwtAuthentication)
+            {
+                delegatingHandlers.Add(new BearerTokenAuthenticationHandler(new TokenProvider(ClientConfiguration)));
+            }
+
+            delegatingHandlers.Add(new XsdRequestValidationHandler());
+            delegatingHandlers.Add(new UserAgentHandler());
+            delegatingHandlers.Add(new LoggingHandler(ClientConfiguration, _loggerFactory));
+
             var client = HttpClientFactory.Create(
-                MutualTlsHandler(ClientConfiguration.WebProxy, ClientConfiguration.Credential),
-                new XsdRequestValidationHandler(),
-                new UserAgentHandler(),
-                new LoggingHandler(ClientConfiguration, _loggerFactory)
+                CreateHttpClientHandler(ClientConfiguration.WebProxy, ClientConfiguration.Credential),
+                delegatingHandlers.ToArray()
             );
 
             client.Timeout = TimeSpan.FromMilliseconds(ClientConfiguration.HttpClientTimeoutInMilliseconds);
-            client.BaseAddress = ClientConfiguration.Environment.Url;
+            client.BaseAddress = ClientConfiguration.ApiUrl;
 
             return client;
         }
 
-        private HttpClientHandler MutualTlsHandler(WebProxy proxy = null, NetworkCredential credential = null)
+        internal HttpClientHandler CreateHttpClientHandler(WebProxy proxy = null, NetworkCredential credential = null)
         {
             HttpClientHandler handler = new HttpClientHandler();
             if (proxy != null)
@@ -100,8 +110,15 @@ namespace Digipost.Signature.Api.Client.Core
                 handler.UseProxy = true;
                 handler.UseDefaultCredentials = false;
             }
-            var clientCertificates = new X509Certificate2Collection {ClientConfiguration.Certificate};
-            handler.ClientCertificates.AddRange(clientCertificates);
+
+            // With JWT/mTLS authentication the certificate is presented only to mIdP (see TokenProvider), never to
+            // the Signature API itself. Without it, the certificate authenticates every request to the API directly.
+            if (!ClientConfiguration.UsesJwtAuthentication)
+            {
+                var clientCertificates = new X509Certificate2Collection {ClientConfiguration.Certificate};
+                handler.ClientCertificates.AddRange(clientCertificates);
+            }
+
             handler.ServerCertificateCustomValidationCallback = ValidateServerCertificateThrowIfInvalid;
 
             return handler;
@@ -112,6 +129,19 @@ namespace Digipost.Signature.Api.Client.Core
             if (!ClientConfiguration.CertificateValidationPreferences.ValidateResponseCertificate)
             {
                 _logger.LogWarning("Validation of response certificate is disabled and should only be disabled under special circumstances. This validation is in place to ensure that the response is from the server you are  expecting.");
+                return true;
+            }
+
+            // The Signature API's host for JWT/mTLS authentication has an ordinary web-PKI certificate with no
+            // organization number, so it gets .NET's default validation (system trust store + hostname
+            // verification) instead of the organization-number pinning below.
+            if (ClientConfiguration.UsesJwtAuthentication)
+            {
+                if (sslpolicyerrors != SslPolicyErrors.None)
+                {
+                    throw new SecurityException($"Certificate received in the response from '{message.RequestUri?.Host}' is not valid. The reason is '{sslpolicyerrors}'.", null);
+                }
+
                 return true;
             }
 
